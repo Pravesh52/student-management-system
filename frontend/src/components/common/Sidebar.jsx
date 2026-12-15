@@ -1,13 +1,13 @@
 import { NavLink } from "react-router-dom";
 import { BookOpen, GraduationCap, LayoutDashboard, Users, X } from "lucide-react";
 
-const links = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/students", label: "Students", icon: Users },
-  { to: "/courses", label: "Courses", icon: BookOpen },
+export const adminLinks = [
+  { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/admin/students", label: "Students", icon: Users },
+  { to: "/admin/courses", label: "Courses", icon: BookOpen },
 ];
 
-export default function Sidebar({ open, onClose }) {
+export default function Sidebar({ open, onClose, links = adminLinks }) {
   return <>
     {open && <button className="sidebar-scrim" onClick={onClose} aria-label="Close menu"/>}
     <aside className={`sidebar ${open ? "sidebar-open" : ""}`}>

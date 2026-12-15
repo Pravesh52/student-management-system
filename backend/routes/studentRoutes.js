@@ -2,12 +2,12 @@ import express from "express";
 import {
   createStudent, getStudents, getStudentById, updateStudent, deleteStudent
 } from "../controllers/studentController.js";
-import { protect } from "../middleware/authMiddleware.js";
+import { protect, authorize, requirePasswordChanged } from "../middleware/authMiddleware.js";
 import { uploadStudentPhoto } from "../middleware/uploadMiddleware.js";
 import { validateStudent } from "../validators/studentValidator.js";
 
 const router = express.Router();
-router.use(protect);
+router.use(protect, requirePasswordChanged, authorize("admin"));
 
 router.route("/")
   .post(uploadStudentPhoto, validateStudent, createStudent)

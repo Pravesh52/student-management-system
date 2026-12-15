@@ -2,10 +2,10 @@ import express from "express";
 import {
   createCourse, getCourses, getCourseById, updateCourse, deleteCourse, getCourseStudents
 } from "../controllers/courseController.js";
-import { protect } from "../middleware/authMiddleware.js";
+import { protect, authorize, requirePasswordChanged } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
-router.use(protect);
+router.use(protect, requirePasswordChanged, authorize("admin"));
 
 router.route("/")
   .post(createCourse)

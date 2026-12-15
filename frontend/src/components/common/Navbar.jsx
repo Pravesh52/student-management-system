@@ -1,16 +1,18 @@
 
-import { Bell, Menu, Search, LogOut } from "lucide-react";
+import { Bell, Menu, Search, LogOut, KeyRound } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { getInitials } from "../../utils/validators";
+import { loginPath } from "../../utils/roleRoutes";
 
 export default function Navbar({ onMenuClick }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => {
+    const target = loginPath(user?.role);
     logout();
-    navigate("/login", { replace: true });
+    navigate(target, { replace: true });
   };
 
   return (
@@ -40,9 +42,18 @@ export default function Navbar({ onMenuClick }) {
           </div>
           <div>
             <strong>{user?.name || "Administrator"}</strong>
-            <small>Administrator</small>
+            <small>{user?.userId} · {user?.role}</small>
           </div>
         </div>
+
+        <button
+          className="icon-btn"
+          onClick={() => navigate("/change-password")}
+          aria-label="Change password"
+          title="Change password"
+        >
+          <KeyRound size={19} />
+        </button>
 
         <button
           className="icon-btn"

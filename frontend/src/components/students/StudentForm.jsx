@@ -113,7 +113,7 @@ export default function StudentForm() {
         await studentService.create(payload);
       }
 
-      navigate("/students");
+      navigate("/admin/students");
     } catch (e) {
       setError(getErrorMessage(e));
     } finally {
@@ -227,7 +227,7 @@ export default function StudentForm() {
         <button
           type="button"
           className="btn btn-light"
-          onClick={() => navigate("/students")}
+          onClick={() => navigate("/admin/students")}
         >
           Cancel
         </button>

@@ -1,21 +1,18 @@
-export const validateAdminRegistration = (req, res, next) => {
-  const { name, email, password, setupKey } = req.body;
-  if (!name || !email || !password || !setupKey) {
-    return res.status(400).json({ success: false, message: "Name, email, password and setupKey are required." });
+export const validateLogin = (req, res, next) => {
+  const { userId, password, role } = req.body;
+  if (!userId?.trim() || !password) {
+    return res.status(400).json({ success: false, message: "ID and password are required." });
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return res.status(400).json({ success: false, message: "Enter a valid email address." });
-  }
-  if (password.length < 8) {
-    return res.status(400).json({ success: false, message: "Password must contain at least 8 characters." });
+  if (!["admin", "teacher", "student"].includes(role)) {
+    return res.status(400).json({ success: false, message: "Valid login role is required." });
   }
   next();
 };
 
-export const validateLogin = (req, res, next) => {
-  const { email, password } = req.body;
-  if (!email || !password) {
-    return res.status(400).json({ success: false, message: "Email and password are required." });
+export const validateChangePassword = (req, res, next) => {
+  const { oldPassword, newPassword, confirmPassword } = req.body;
+  if (!oldPassword || !newPassword || !confirmPassword) {
+    return res.status(400).json({ success: false, message: "Old, new and confirm password are required." });
   }
   next();
 };

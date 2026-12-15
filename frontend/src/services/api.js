@@ -17,7 +17,8 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && !String(error.config?.url).includes("/auth/login")) {
       localStorage.removeItem("sms_token");
       localStorage.removeItem("sms_user");
-      if (window.location.pathname !== "/login") window.location.href = "/login";
+      const target = window.location.pathname.startsWith("/admin") ? "/admin" : "/login";
+      if (window.location.pathname !== target) window.location.href = target;
     }
     return Promise.reject(error);
   }

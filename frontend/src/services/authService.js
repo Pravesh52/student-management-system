@@ -8,4 +8,8 @@ export const authService = {
     const { data } = await api.get("/auth/me");
     return data;
   },
+  async changePassword(payload) {
+    const { data } = await api.put("/auth/change-password", payload);
+    return data;
+  },
 };
