@@ -15,6 +15,11 @@ export const errorHandler = (err, _req, res, _next) => {
     return res.status(400).json({ success: false, message: messages.join(", ") });
   }
 
+  if (err.name === "MulterError") {
+    const message = err.code === "LIMIT_FILE_SIZE" ? "File is too large." : err.message;
+    return res.status(400).json({ success: false, message });
+  }
+
   if (err.name === "CastError") {
     return res.status(400).json({ success: false, message: "Invalid resource ID." });
   }

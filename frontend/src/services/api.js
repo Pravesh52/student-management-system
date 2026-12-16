@@ -27,4 +27,8 @@ api.interceptors.response.use(
 export function getErrorMessage(error) {
   return error.response?.data?.message || error.message || "Something went wrong.";
 }
+// Backend ka origin (uploads ki photo / files ke liye)
+export const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "");
+export const assetUrl = (p) => (!p ? "" : /^https?:/.test(p) ? p : API_ORIGIN + p);
+
 export default api;

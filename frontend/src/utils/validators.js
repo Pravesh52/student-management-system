@@ -10,3 +10,9 @@ export function validatePassword(password = "") {
   if (!/[^A-Za-z0-9]/.test(password)) return "Password must contain at least one special character.";
   return "";
 }
+
+export const inr = (n = 0) => `₹${Number(n).toLocaleString("en-IN")}`;
+export const todayISO = () => new Date().toISOString().slice(0, 10);
+export const toInputDate = (d) => (d ? new Date(d).toISOString().slice(0, 10) : "");
+export const isOverdue = (d) => d && new Date(d).getTime() + 864e5 < Date.now();
+export const classLabel = (p) => (p ? `${p.classNo}-${p.section}` : "—");

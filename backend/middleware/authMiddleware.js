@@ -46,3 +46,6 @@ export const requirePasswordChanged = (req, res, next) => {
   }
   next();
 };
+
+// Har protected router ke top par: router.use(secured)
+export const secured = [protect, requirePasswordChanged];

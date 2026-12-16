@@ -9,8 +9,16 @@ import path from "path";
 import { fileURLToPath } from "url";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
-import studentRoutes from "./routes/studentRoutes.js";
-import courseRoutes from "./routes/courseRoutes.js";
+import peopleRoutes from "./routes/peopleRoutes.js";
+import profileRoutes from "./routes/profileRoutes.js";
+import academicRoutes from "./routes/academicRoutes.js";
+import attendanceRoutes from "./routes/attendanceRoutes.js";
+import homeworkRoutes from "./routes/homeworkRoutes.js";
+import noteRoutes from "./routes/noteRoutes.js";
+import markRoutes from "./routes/markRoutes.js";
+import feeRoutes from "./routes/feeRoutes.js";
+import noticeRoutes from "./routes/noticeRoutes.js";
+import leaveRoutes from "./routes/leaveRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 
@@ -29,12 +37,21 @@ app.use(morgan("dev"));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.get("/api/health", (_req, res) => {
-  res.status(200).json({ success: true, message: "Student Management API is running" });
+  res.status(200).json({ success: true, message: "CampusFlow API is running" });
 });
 
 app.use("/api/auth", authRoutes);
-app.use("/api/students", studentRoutes);
-app.use("/api/courses", courseRoutes);
+app.use("/api/students", peopleRoutes("student"));
+app.use("/api/teachers", peopleRoutes("teacher"));
+app.use("/api/profile", profileRoutes);
+app.use("/api/academics", academicRoutes);
+app.use("/api/attendance", attendanceRoutes);
+app.use("/api/homework", homeworkRoutes);
+app.use("/api/notes", noteRoutes);
+app.use("/api/marks", markRoutes);
+app.use("/api/fees", feeRoutes);
+app.use("/api/notices", noticeRoutes);
+app.use("/api/leaves", leaveRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 
 app.use(notFound);
