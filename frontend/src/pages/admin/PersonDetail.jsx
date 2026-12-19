@@ -4,8 +4,7 @@ import { Pencil, KeyRound, Trash2, Power } from "lucide-react";
 import api, { getErrorMessage } from "../../services/api";
 import { useApi } from "../../hooks/useApi";
 import { Async, Avatar, Badge, KV, Tabs, CredentialsModal, Empty } from "../../components/ui";
-import { AttendanceSummary, ResultsView, ReceiptView } from "../../components/ui/Views";
-import { Modal } from "../../components/ui";
+import { AttendanceSummary, ResultsView, FeeHistoryModal, FeeStatus } from "../../components/ui/Views";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import IdCardView from "../../components/idcard/IdCard";
 import { formatDate, inr } from "../../utils/validators";
@@ -20,13 +19,14 @@ function StudentResultsTab({ id }) {
 }
 function StudentFeesTab({ id }) {
   const q = useApi("/fees", { studentId: id });
-  const [receipt, setReceipt] = useState(null);
+  const [history, setHistory] = useState(null);
   return <Async q={q}>{(d) => d.items.length ? <>
     <div className="row" style={{ marginBottom: 14 }}><Badge tone="warn">Pending {inr(d.totals.pending)}</Badge><Badge tone="ok">Paid {inr(d.totals.paid)}</Badge></div>
-    <div className="table-scroll"><table><thead><tr><th>Fee</th><th>Amount</th><th>Due</th><th>Status</th><th /></tr></thead>
-      <tbody>{d.items.map((f) => <tr key={f._id}><td>{f.title}</td><td>{inr(f.amount)}</td><td>{formatDate(f.dueDate)}</td><td><Badge>{f.status}</Badge></td>
-        <td>{f.status === "paid" && <button className="link-btn" onClick={() => setReceipt(f)}>Receipt</button>}</td></tr>)}</tbody></table></div>
-    {receipt && <Modal title="Fee receipt" onClose={() => setReceipt(null)}><ReceiptView fee={receipt} /></Modal>}
+    <div className="table-scroll"><table><thead><tr><th>Fee</th><th>Target</th><th>Paid</th><th>Pending</th><th>Due</th><th>Status</th><th /></tr></thead>
+      <tbody>{d.items.map((f) => <tr key={f._id}><td>{f.title}</td><td>{inr(f.amount)}</td><td>{inr(f.paid)}</td><td>{inr(f.remaining)}</td><td>{formatDate(f.dueDate)}</td><td><FeeStatus fee={f} /></td>
+        <td>{f.history.length > 0 && <button className="link-btn" onClick={() => setHistory(f)}>Payments</button>}</td></tr>)}</tbody></table></div>
+    <p className="muted" style={{ marginTop: 12 }}>To record a payment, open the Fees page.</p>
+    {history && <FeeHistoryModal fee={history} onClose={() => setHistory(null)} />}
   </> : <Empty title="No fee records" />}</Async>;
 }
 

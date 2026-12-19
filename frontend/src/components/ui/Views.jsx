@@ -1,7 +1,9 @@
-import { Printer } from "lucide-react";
-import { ProgressBar, Empty, Badge, KV } from "./index";
+import { useState } from "react";
+import { Printer, ArrowLeft } from "lucide-react";
+import api, { getErrorMessage } from "../../services/api";
+import { ProgressBar, Empty, Badge, KV, Modal } from "./index";
 import Logo from "../common/Logo";
-import { formatDate, inr } from "../../utils/validators";
+import { formatDate, inr, isOverdue } from "../../utils/validators";
 
 export function AttendanceSummary({ summary, days = [] }) {
   if (!summary.total) return <Empty title="No attendance recorded yet" />;
@@ -44,26 +46,62 @@ export function ResultsView({ items, student, printable = false }) {
   );
 }
 
-export function ReceiptView({ fee }) {
+// Fee ka status: Paid / Partial (baaki pending) / Overdue / Pending
+export function FeeStatus({ fee }) {
+  if (fee.remaining <= 0) return <Badge tone="ok">Paid</Badge>;
+  if (fee.status === "partial") return <Badge tone={isOverdue(fee.dueDate) ? "bad" : "warn"}>Partial · {inr(fee.remaining)} left</Badge>;
+  return isOverdue(fee.dueDate) ? <Badge tone="bad">Overdue</Badge> : <Badge tone="warn">Pending</Badge>;
+}
+
+// Ek payment ki receipt (partial payment me balance bhi dikhta hai)
+export function ReceiptView({ fee, payment }) {
   return (
     <div className="stack">
       <div className="print-area">
         <div className="panel" style={{ boxShadow: "none" }}>
           <div className="spread" style={{ marginBottom: 14 }}>
             <div className="row" style={{ gap: 12 }}><Logo size={44} /><div><b style={{ fontSize: 17 }}>CampusFlow</b><div className="muted" style={{ margin: 0 }}>Fee Receipt</div></div></div>
-            <div style={{ textAlign: "right" }}><b className="mono">{fee.receiptNo}</b><div className="muted" style={{ margin: 0 }}>{formatDate(fee.paidOn)}</div></div>
+            <div style={{ textAlign: "right" }}><b className="mono">{payment.receiptNo}</b><div className="muted" style={{ margin: 0 }}>{formatDate(payment.paidOn)}</div></div>
           </div>
           <div className="kv-grid">
             <KV label="Student">{fee.student?.name}</KV><KV label="ID">{fee.student?.userId}</KV>
             <KV label="Class">{fee.student ? `${fee.student.classNo}-${fee.student.section}` : ""}</KV>
-            <KV label="Father">{fee.student?.fatherName}</KV><KV label="Fee for">{fee.title}</KV><KV label="Payment mode">{fee.mode}</KV>
+            <KV label="Father">{fee.student?.fatherName}</KV><KV label="Fee for">{fee.title}</KV><KV label="Payment mode">{payment.mode}</KV>
           </div>
-          <div className="spread" style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #eef1f7" }}>
-            <b>Amount paid</b><b style={{ fontSize: 20 }}>{inr(fee.amount)}</b>
+          <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #eef1f7", display: "grid", gap: 8 }}>
+            <div className="spread"><span>Total fee</span><b>{inr(fee.amount)}</b></div>
+            <div className="spread"><span>Paid earlier</span><b>{inr(payment.paidSoFar - payment.amount)}</b></div>
+            <div className="spread"><b>Amount paid now</b><b style={{ fontSize: 20 }}>{inr(payment.amount)}</b></div>
+            <div className="spread"><span>Balance pending</span><b style={{ color: payment.balanceAfter > 0 ? "#c98219" : "#2f9a6f" }}>{payment.balanceAfter > 0 ? inr(payment.balanceAfter) : "Nil (fully paid)"}</b></div>
           </div>
         </div>
       </div>
       <div className="no-print"><button className="btn btn-primary" onClick={() => window.print()}><Printer size={15} /> Print receipt</button></div>
     </div>
+  );
+}
+
+// Fee ki saari payments + har payment ki receipt
+export function FeeHistoryModal({ fee, onClose }) {
+  const [rc, setRc] = useState(null);
+  const [error, setError] = useState("");
+  const open = async (p) => {
+    setError("");
+    try { const { data } = await api.get(`/fees/receipt/${fee._id}`, { params: { payment: p._id } }); setRc(data); }
+    catch (e) { setError(getErrorMessage(e)); }
+  };
+  return (
+    <Modal title={rc ? "Fee receipt" : `Payments — ${fee.title}`} onClose={onClose}>
+      {error && <div className="alert alert-error">{error}</div>}
+      {rc ? <>
+        <button className="link-btn" style={{ marginBottom: 12 }} onClick={() => setRc(null)}><ArrowLeft size={12} style={{ verticalAlign: -2 }} /> All payments</button>
+        <ReceiptView fee={rc.item} payment={rc.payment} />
+      </> : <div className="stack">
+        <div className="row"><Badge tone="info">Target {inr(fee.amount)}</Badge><Badge tone="ok">Paid {inr(fee.paid)}</Badge><Badge tone={fee.remaining > 0 ? "warn" : "ok"}>Remaining {inr(fee.remaining)}</Badge></div>
+        {fee.history.length ? <div className="table-scroll"><table><thead><tr><th>Date</th><th>Amount</th><th>Mode</th><th>Receipt</th><th /></tr></thead>
+          <tbody>{fee.history.map((p) => <tr key={p._id}><td>{formatDate(p.paidOn)}</td><td><b>{inr(p.amount)}</b></td><td>{p.mode || "—"}</td><td className="mono">{p.receiptNo}</td>
+            <td><button className="link-btn" onClick={() => open(p)}>Receipt</button></td></tr>)}</tbody></table></div> : <Empty title="No payment received yet" />}
+      </div>}
+    </Modal>
   );
 }

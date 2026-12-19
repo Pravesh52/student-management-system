@@ -95,6 +95,7 @@ export function CredentialsModal({ credentials, onClose }) {
         <div><small>Temporary password</small><b className="mono">{credentials.tempPassword}</b></div>
       </div>
       <p className="muted" style={{ margin: "12px 0 0" }}>They must change this password on first login.</p>
+      {credentials.note && <div className="warn-box" style={{ marginTop: 12, background: "#eef7ff", borderColor: "#cfe5fb", color: "#2f6fa5" }}>{credentials.note}</div>}
       <div className="form-actions">
         <button className="btn btn-light" onClick={copy}>{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? "Copied" : "Copy"}</button>
         <button className="btn btn-light" onClick={printSlip}><Printer size={15} /> Print slip</button>

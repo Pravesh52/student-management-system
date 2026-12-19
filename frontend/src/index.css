@@ -52,6 +52,8 @@
 .link-btn{background:none;border:0;color:#4f6bed;font-weight:700;font-size:11px;padding:0}
 .file-link{color:#4f6bed;font-weight:700;font-size:11px}
 td .btn,.row-actions .btn{padding:7px 10px}
+.row-actions .btn{width:auto;height:auto;display:inline-flex;white-space:nowrap;border:0}
+.row-actions .btn-light{border:1px solid #eceff5}
 .table-click tbody tr{cursor:pointer}.table-click tbody tr:hover{background:#fafbff}
 .photo-input{display:flex;align-items:center;gap:14px}
 .sub-item{border:1px solid #edf0f5;border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}

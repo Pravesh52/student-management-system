@@ -3,9 +3,9 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { getErrorMessage } from "../../services/api";
 import { CredentialsModal, Avatar, CLASS_OPTIONS, SECTION_OPTIONS } from "../../components/ui";
 import Loader from "../../components/common/Loader";
-import { toInputDate } from "../../utils/validators";
+import { inr, toInputDate } from "../../utils/validators";
 
-const BLANK = { name: "", fatherName: "", motherName: "", gender: "", dob: "", phone: "", address: "", classNo: "", section: "A", stream: "", admissionYear: new Date().getFullYear(), rollNo: "", designation: "", qualification: "", mainSubject: "", joiningYear: new Date().getFullYear() };
+const BLANK = { name: "", fatherName: "", motherName: "", gender: "", dob: "", phone: "", address: "", classNo: "", section: "A", stream: "", admissionYear: new Date().getFullYear(), rollNo: "", admissionFee: "", totalFee: "", feeDueDate: "", designation: "", qualification: "", mainSubject: "", joiningYear: new Date().getFullYear() };
 const FIELDS = {
   student: ["name", "fatherName", "motherName", "gender", "dob", "phone", "address", "classNo", "section", "stream", "admissionYear", "rollNo"],
   teacher: ["name", "fatherName", "gender", "dob", "phone", "address", "designation", "qualification", "mainSubject", "joiningYear"],
@@ -41,10 +41,16 @@ export default function PersonForm({ type }) {
       const fd = new FormData();
       FIELDS[type].forEach((k) => fd.append(k, form[k] ?? ""));
       if (photo) fd.append("photo", photo);
+      if (!editing && isStudent) ["admissionFee", "totalFee", "feeDueDate"].forEach((k) => fd.append(k, form[k] ?? ""));
       const { data } = editing ? await api.put(`/${base}/${id}`, fd, { headers: { "Content-Type": "multipart/form-data" } })
         : await api.post(`/${base}`, fd, { headers: { "Content-Type": "multipart/form-data" } });
       if (editing) navigate(`/admin/${base}/${id}`);
-      else setCreds({ ...data.credentials, item: data.item });
+      else {
+        const parts = [];
+        if (Number(form.admissionFee) > 0) parts.push(`Admission fee ${inr(form.admissionFee)}`);
+        if (Number(form.totalFee) > 0) parts.push(`Total fee ${inr(form.totalFee)}`);
+        setCreds({ ...data.credentials, item: data.item, note: parts.length ? `Fees added to this student: ${parts.join(" + ")}. Record payments from the Fees page.` : undefined });
+      }
     } catch (err) { setError(getErrorMessage(err)); } finally { setSaving(false); }
   };
 
@@ -84,6 +90,16 @@ export default function PersonForm({ type }) {
             {field("dob", "Date of birth", { type: "date" })}
             {field("phone", "Phone (10 digits)", { inputMode: "numeric", maxLength: 10, placeholder: "9876543210" })}
             <label className="span-2">Address<textarea name="address" value={form.address ?? ""} onChange={change} placeholder="Full address" /></label>
+            {!editing && isStudent && <>
+              <div className="span-2" style={{ borderTop: "1px solid #eef1f7", paddingTop: 14, marginTop: 4 }}>
+                <b style={{ fontSize: 13 }}>Fee details (optional)</b>
+                <p className="muted" style={{ margin: "4px 0 0" }}>These are added to the student's fee record. You can record full or partial payments later from the Fees page.</p>
+              </div>
+              {field("admissionFee", "Admission fee (₹)", { type: "number", min: 0, placeholder: "e.g. 5000" })}
+              {field("totalFee", "Total fee (₹)", { type: "number", min: 0, placeholder: "e.g. 36000" })}
+              {field("feeDueDate", "Total fee due date", { type: "date" })}
+              <div style={{ alignSelf: "end", paddingBottom: 10 }}><small className="muted">Total payable</small><div><b style={{ fontSize: 18 }}>{inr((Number(form.admissionFee) || 0) + (Number(form.totalFee) || 0))}</b></div></div>
+            </>}
             <label className="span-2">Photo (JPG/PNG, max 2 MB)
               <div className="photo-input">
                 {preview ? <img className="avatar-img" src={preview} alt="" style={{ width: 64, height: 64, borderRadius: 16 }} /> : <Avatar person={existing || { name: form.name }} size={64} />}

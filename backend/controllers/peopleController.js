@@ -13,7 +13,7 @@ import httpError from "../utils/httpError.js";
 import generateTempPassword from "../utils/generatePassword.js";
 import { createUserAccount } from "../utils/createUserAccount.js";
 import { ensureClassRoom } from "../utils/access.js";
-import { clean, escapeRegex, pick, removeUploadedFile } from "../utils/helpers.js";
+import { clean, currentAcademicYear, escapeRegex, pick, removeUploadedFile } from "../utils/helpers.js";
 
 // Student aur Teacher ka admin-side CRUD ek hi factory se (same logic, alag fields)
 const CONFIG = {
@@ -49,6 +49,20 @@ const normalize = (body, cfg) => {
   if (data.dob === "") data.dob = null;
   if (data.section) data.section = String(data.section).toUpperCase();
   return data;
+};
+
+// Admission ke waqt: Admission fee + Total fee ke records banao (optional)
+const createAdmissionFees = async (studentId, body) => {
+  const admissionFee = Number(body.admissionFee) || 0;
+  const totalFee = Number(body.totalFee) || 0;
+  if (admissionFee < 0 || totalFee < 0) throw httpError(400, "Fee amounts cannot be negative.");
+  const records = [];
+  const today = new Date();
+  const dueDate = body.feeDueDate ? new Date(body.feeDueDate) : new Date(today.getTime() + 30 * 864e5);
+  if (admissionFee > 0) records.push({ student: studentId, title: "Admission fee", amount: admissionFee, dueDate: today });
+  if (totalFee > 0) records.push({ student: studentId, title: `Total fee (${currentAcademicYear()})`, amount: totalFee, dueDate });
+  if (records.length) await Fee.insertMany(records);
+  return records.length;
 };
 
 const credentialsOf = (user, tempPassword) => ({ userId: user.userId, name: user.name, role: user.role, tempPassword });
@@ -96,12 +110,18 @@ export const makePeopleController = (type) => {
     const year = data[cfg.yearField] || new Date().getFullYear();
     data[cfg.yearField] = year;
 
+    if (type === "student" && (Number(req.body.admissionFee) < 0 || Number(req.body.totalFee) < 0)) {
+      removeUploadedFile(req.file && `/uploads/${req.file.filename}`);
+      throw httpError(400, "Fee amounts cannot be negative.");
+    }
+
     const { user, tempPassword } = await createUserAccount({ name: data.name, role: cfg.role, year });
     try {
       const doc = new Model({ ...data, user: user._id, userId: user.userId, photoUrl: req.file ? `/uploads/${req.file.filename}` : undefined });
       await doc.save();
       await cfg.afterSave(doc);
-      res.status(201).json({ success: true, item: doc, credentials: credentialsOf(user, tempPassword) });
+      const feesCreated = type === "student" ? await createAdmissionFees(doc._id, req.body) : 0;
+      res.status(201).json({ success: true, item: doc, feesCreated, credentials: credentialsOf(user, tempPassword) });
     } catch (err) {
       await User.deleteOne({ _id: user._id });
       if (req.file) removeUploadedFile(`/uploads/${req.file.filename}`);

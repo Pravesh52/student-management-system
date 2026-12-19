@@ -15,13 +15,15 @@ import { groupResults } from "./markController.js";
 import { todayStr } from "../utils/helpers.js";
 
 const sum = (arr, key = "amount") => arr.reduce((t, x) => t + x[key], 0);
+// Is mahine kitna paisa mila (partial payments ko milakar)
+const collectedSince = (fees, since) => fees.reduce((t, f) => t + (f.history || []).filter((p) => p.paidOn >= since).reduce((a, p) => a + p.amount, 0), 0);
 
 export const adminDashboard = async (req, res) => {
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
   const [students, teachers, classrooms, subjects, pendingLeaves, pendingFees, paidFees, todayDocs, recentStudents, notices, allStudents] = await Promise.all([
     Student.countDocuments({ status: "active" }), Teacher.countDocuments({ status: "active" }),
     ClassRoom.countDocuments(), Subject.countDocuments(), Leave.countDocuments({ status: "pending" }),
-    Fee.find({ status: "pending" }).select("amount"), Fee.find({ status: "paid", paidOn: { $gte: monthStart } }).select("amount"),
+    Fee.find({ status: { $ne: "paid" } }), Fee.find({ paidOn: { $gte: monthStart } }),
     Attendance.find({ date: todayStr() }), Student.find().sort({ createdAt: -1 }).limit(5),
     Notice.find().sort({ createdAt: -1 }).limit(4), Student.find({ status: "active" }).select("classNo")
   ]);
@@ -33,7 +35,7 @@ export const adminDashboard = async (req, res) => {
     success: true,
     stats: {
       students, teachers, classrooms, subjects, pendingLeaves,
-      pendingFeeAmount: sum(pendingFees), pendingFeeCount: pendingFees.length, collectedThisMonth: sum(paidFees),
+      pendingFeeAmount: sum(pendingFees, "remaining"), pendingFeeCount: pendingFees.length, collectedThisMonth: collectedSince(paidFees, monthStart),
       todayAttendance: { marked: todayDocs.length, present, total, percent: total ? Math.round((present / total) * 100) : null }
     },
     perClass: Array.from({ length: 12 }, (_, i) => ({ classNo: i + 1, count: perClass[i + 1] || 0 })),
@@ -73,7 +75,7 @@ export const studentDashboard = async (req, res) => {
   const [attDocs, hw, fees, marks, leaves, notices] = await Promise.all([
     Attendance.find({ classNo: student.classNo, section: student.section, "records.student": student._id }),
     Homework.find({ classNo: student.classNo, section: { $in: ["", student.section] } }).sort({ dueDate: 1 }),
-    Fee.find({ student: student._id, status: "pending" }).sort({ dueDate: 1 }),
+    Fee.find({ student: student._id, status: { $ne: "paid" } }).sort({ dueDate: 1 }),
     Mark.find({ student: student._id }),
     Leave.countDocuments({ student: student._id, status: "pending" }),
     Notice.find(await noticeFilterFor(req)).sort({ createdAt: -1 }).limit(4)
@@ -91,7 +93,7 @@ export const studentDashboard = async (req, res) => {
     success: true, student,
     stats: {
       attendancePercent: total ? Math.round((present / total) * 100) : null, attendanceDays: total,
-      pendingHomework: pendingHw.length, feeDue: sum(fees), feeDueCount: fees.length, pendingLeaves: leaves
+      pendingHomework: pendingHw.length, feeDue: sum(fees, "remaining"), feeDueCount: fees.length, pendingLeaves: leaves
     },
     upcomingHomework: pendingHw.slice(0, 5), nextFee: fees[0] || null,
     latestResult: results[0] ? { exam: results[0].exam, academicYear: results[0].academicYear, percent: results[0].percent, grade: results[0].grade } : null,
